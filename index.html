@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electro-Tech Huaral | Ofertas 300-1500</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0a0a0a; --bg-card: #141414;
+            --primary: #fbbf24; --accent: #22d3ee;
+            --text: #ffffff; --border: #2a2a2a;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-dark); color: var(--text); margin: 0; }
+        
+        .header { 
+            background: linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+            padding: 20px 40px; display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 4px solid var(--primary); box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .logo-box { display: flex; align-items: center; gap: 15px; }
+        .logo { width: 70px; height: 70px; border: 2px solid var(--primary); border-radius: 10px; background: #fff; padding: 3px; }
+
+        .container { max-width: 1400px; margin: 25px auto; padding: 25px; background: var(--bg-card); border-radius: 15px; border: 1px solid var(--border); }
+
+        /* BUSCADOR Y BOTONES */
+        .controls { display: flex; justify-content: space-between; margin-bottom: 25px; gap: 15px; }
+        .search-input { flex: 1; padding: 12px 20px; border-radius: 10px; border: 1px solid var(--border); background: #000; color: white; outline: none; font-size: 16px; }
+        .btn { padding: 12px 25px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.3s; }
+        .btn-add { background: var(--primary); color: #000; }
+        .btn-excel { background: #10b981; color: white; }
+
+        /* TABLA */
+        .table-wrapper { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; background: #0c0c0c; }
+        th { background: #1a1a1a; color: var(--primary); padding: 15px; text-transform: uppercase; font-size: 0.75rem; border-bottom: 2px solid var(--border); }
+        td { padding: 12px; border-bottom: 1px solid var(--border); text-align: center; }
+
+        input, select { background: #1a1a1a; color: white; border: 1px solid var(--border); padding: 8px; border-radius: 6px; width: 90%; outline: none; }
+        input:focus { border-color: var(--primary); }
+
+        .prod-img { width: 60px; height: 60px; object-fit: contain; border-radius: 8px; background: #222; margin-bottom: 5px; border: 1px solid #333; }
+        .price-final { color: var(--accent); font-weight: bold; font-size: 1.3rem; }
+        .btn-sell { background: transparent; border: 1px solid var(--primary); color: var(--primary); padding: 10px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; }
+        .btn-sell:hover { background: var(--primary); color: #000; box-shadow: 0 0 10px rgba(251, 191, 36, 0.4); }
+        
+        .rango-msg { font-size: 10px; color: #666; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo-box">
+        <img src="images.PNG" class="logo" alt="Logo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3659/3659899.png'">
+        <div>
+            <h1 style="margin:0; letter-spacing: 1px;">ELECTRO-TEC HUARAL</h1>
+            <p style="margin:0; color: var(--primary); letter-spacing: 2px; font-size: 0.8rem;">GAMA MEDIA Y ALTA: S/ 300 - S/ 1500</p>
+        </div>
+    </div>
+    <div id="reloj" style="font-weight: bold; color: var(--accent); font-family: monospace;"></div>
+</div>
+
+<div class="container">
+    <div class="controls">
+        <input type="text" id="buscador" class="search-input" placeholder="🔍 Buscar por artefacto o marca (Ej: LG, Samsung, Sony...)">
+        <button class="btn btn-add" onclick="agregarFila()"><i class="fas fa-plus-circle"></i> NUEVO ITEM</button>
+        <button class="btn btn-excel" onclick="exportar()"><i class="fas fa-file-excel"></i> DESCARGAR EXCEL</button>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Visualización</th>
+                    <th style="width: 150px;">Marca</th>
+                    <th style="width: 280px;">Artefacto / Modelo</th>
+                    <th>Precio Lista (S/)</th>
+                    <th>Descuento (%)</th>
+                    <th>Precio Final</th>
+                    <th>Stock</th>
+                    <th>Confirmar</th>
+                </tr>
+            </thead>
+            <tbody id="tablaBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let contador = 0;
+    const imgDefault = 'https://cdn-icons-png.flaticon.com/512/3659/3659899.png';
+
+    function agregarFila() {
+        contador++;
+        const tbody = document.getElementById("tablaBody");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>
+                <img src="${imgDefault}" id="img-prev-${contador}" class="prod-img"><br>
+                <input type="text" style="font-size: 8px; width: 60px;" placeholder="URL imagen" onchange="cambiarImagen(${contador}, this)">
+            </td>
+            <td>
+                <select id="marca-${contador}">
+                    <option value="SAMSUNG">SAMSUNG</option>
+                    <option value="LG">LG</option>
+                    <option value="SONY">SONY</option>
+                    <option value="OSTER">OSTER</option>
+                    <option value="INDURAMA">INDURAMA</option>
+                    <option value="DAEWOO">DAEWOO</option>
+                    <option value="RECCO">RECCO</option>
+                    <option value="COLDEX">COLDEX</option>
+                    <option value="OTRO">OTRA MARCA</option>
+                </select>
+            </td>
+            <td><input type="text" id="nombre-${contador}" placeholder="Ej: Refrigeradora 250L"></td>
+            <td>
+                <input type="number" id="lista-${contador}" value="300" min="300" max="1500" onchange="validarYCalcular(${contador})">
+                <div class="rango-msg">Min 300 - Max 1500</div>
+            </td>
+            <td><input type="number" id="dscto-${contador}" value="0" min="0" max="100" onchange="validarYCalcular(${contador})"></td>
+            <td class="price-final" id="venta-${contador}">S/ 300.00</td>
+            <td><input type="number" id="stock-${contador}" value="10" style="width: 55px;"></td>
+            <td><button class="btn-sell" onclick="realizarVenta(${contador})"><i class="fas fa-shopping-basket"></i> VENDER</button></td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    // Iniciamos con 5 artefactos
+    for(let i=0; i<5; i++) agregarFila();
+
+    function validarYCalcular(id) {
+        const inputLista = document.getElementById(`lista-${id}`);
+        let pLista = parseFloat(inputLista.value) || 0;
+
+        // Validar rango solicitado (300 a 1500)
+        if(pLista < 300) {
+            alert("⚠️ El precio mínimo permitido es S/ 300");
+            inputLista.value = 300;
+            pLista = 300;
+        } else if(pLista > 1500) {
+            alert("⚠️ El precio máximo permitido es S/ 1500");
+            inputLista.value = 1500;
+            pLista = 1500;
+        }
+
+        const pDscto = parseFloat(document.getElementById(`dscto-${id}`).value) || 0;
+        const final = pLista - (pLista * (pDscto / 100));
+        document.getElementById(`venta-${id}`).innerText = "S/ " + final.toFixed(2);
+    }
+
+    function cambiarImagen(id, el) {
+        if(el.value.trim() !== "") {
+            const img = document.getElementById(`img-prev-${id}`);
+            img.src = el.value;
+            img.onerror = () => { img.src = imgDefault; alert("URL de imagen no válida"); };
+        }
+    }
+
+    function realizarVenta(id) {
+        const stockEl = document.getElementById(`stock-${id}`);
+        const nombre = document.getElementById(`nombre-${id}`).value || "Artefacto";
+        const marca = document.getElementById(`marca-${id}`).value;
+        const precioFinal = document.getElementById(`venta-${id}`).innerText;
+
+        if(parseInt(stockEl.value) > 0) {
+            stockEl.value = parseInt(stockEl.value) - 1;
+            alert(`🛒 VENTA REALIZADA\n--------------------------\nMarca: ${marca}\nProducto: ${nombre}\nPrecio: ${precioFinal}\n¡Venta registrada con éxito!`);
+        } else {
+            alert("❌ PRODUCTO AGOTADO");
+        }
+    }
+
+    // Buscador en tiempo real
+    document.getElementById("buscador").addEventListener("keyup", function() {
+        let f = this.value.toUpperCase();
+        document.querySelectorAll("#tablaBody tr").forEach(tr => {
+            let texto = tr.innerText.toUpperCase();
+            tr.style.display = texto.includes(f) ? "" : "none";
+        });
+    });
+
+    // Reloj dinámico
+    setInterval(() => {
+        document.getElementById('reloj').innerText = new Date().toLocaleString('es-PE');
+    }, 1000);
+
+    function exportar() {
+        let data = [["Marca", "Artefacto", "Precio Lista", "Dscto %", "Precio Venta", "Stock Actual"]];
+        document.querySelectorAll("#tablaBody tr").forEach((tr, i) => {
+            let id = i + 1;
+            let m = document.getElementById(`marca-${id}`).value;
+            let n = document.getElementById(`nombre-${id}`).value;
+            let pl = document.getElementById(`lista-${id}`).value;
+            let d = document.getElementById(`dscto-${id}`).value;
+            let pv = document.getElementById(`venta-${id}`).innerText;
+            let s = document.getElementById(`stock-${id}`).value;
+            if(n) data.push([m, n, pl, d, pv, s]);
+        });
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Ventas_Huaral");
+        XLSX.writeFile(wb, "Catalogo_Precios_300_1500.xlsx");
+    }
+</script>
+</body>
+</html>
